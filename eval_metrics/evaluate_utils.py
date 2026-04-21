@@ -78,13 +78,28 @@ class Metric:
         return format_score(float(0))
 
 def batch_generate(model, tok, prompts, max_length, sample_generate=False):
+
+    if isinstance(prompts, str):
+        prompts = [prompts]
+        
+    # 2. Bọc từng prompt gốc vào cấu trúc instruction của bạn
+    instruct_prompts = []
+    for p in prompts:
+        prompt_text = (
+            f"Complete and output the next line for the following Python function:\n"
+            f"```python\n"
+            f"{p}"
+        )
+        instruct_prompts.append(prompt_text)
+
     prompt_tok = tok(
-        prompts,
+        instruct_prompts,
         add_special_tokens=True,
         padding=True,
         truncation=True,
         return_tensors="pt",
     ).to(model.device)
+    
     gen_args = {
             'inputs': prompt_tok['input_ids'],
             'attention_mask': prompt_tok['input_ids'].ne(tok.pad_token_id),
